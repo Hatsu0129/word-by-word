@@ -330,3 +330,81 @@ render();
 </script>
 </body>
 </html>
+
+<script>
+function changeLanguage(value) {
+  lang = value;
+  localStorage.setItem("wbw-lang", lang);
+  render();
+}
+
+const originalRender = render;
+
+render = function() {
+  originalRender();
+
+  document.documentElement.lang = lang;
+
+  const labels = [
+    ["home", "⌂", "Home", "ホーム"],
+    ["bible", "▤", "Bible", "聖書"],
+    ["records", "◷", "Records", "記録"],
+    ["settings", "⚙", "Settings", "設定"]
+  ];
+
+  labels.forEach(([id, icon, en, ja]) => {
+    document.getElementById(id).innerHTML =
+      `<span class="symbol">${icon}</span>
+       ${tr(en, ja)}`;
+  });
+
+  if (page === "settings") {
+    app.innerHTML = `
+      <h2>${tr("Settings","設定")}</h2>
+
+      <div class="card">
+        <h3>${tr("Language","言語")}</h3>
+        <div style="display:flex;gap:10px">
+          <button style="flex:1"
+            class="${lang==="en"?"done":""}"
+            onclick="changeLanguage('en')">
+            English
+          </button>
+          <button style="flex:1"
+            class="${lang==="ja"?"done":""}"
+            onclick="changeLanguage('ja')">
+            日本語
+          </button>
+        </div>
+      </div>
+
+      <div class="card">
+        <h3>${tr("Theme","テーマ")}</h3>
+        <button
+          style="width:100%;margin-bottom:10px"
+          class="${theme==="grace"?"done":""}"
+          onclick="theme='grace';
+          localStorage.setItem('wbw-theme',theme);
+          render()">
+          Midnight Grace
+        </button>
+        <button
+          style="width:100%"
+          class="${theme==="emerald"?"done":""}"
+          onclick="theme='emerald';
+          localStorage.setItem('wbw-theme',theme);
+          render()">
+          Midnight Emerald
+        </button>
+      </div>
+
+      <div class="card">
+        <h3>Word by Word</h3>
+        <small>Version 0.1.1</small>
+      </div>
+    `;
+  }
+};
+
+render();
+</script>
