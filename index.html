@@ -539,3 +539,60 @@ render = function() {
 
 render();
 </script>
+
+<script>
+// Word by Word v0.2.2
+
+const render021 = render;
+
+render = function() {
+  render021();
+
+  if (page === 'settings') {
+    const version =
+      app.querySelector('.card:last-child small');
+    if (version) {
+      version.textContent = 'Version 0.2.2';
+    }
+  }
+
+  if (page !== 'bible') return;
+
+  app.querySelectorAll(
+    '.wbw-chapter-box button:first-child'
+  ).forEach(btn => {
+    const i = opened;
+    const c = Number(btn.textContent.trim());
+
+    btn.removeAttribute('onclick');
+    btn.type = 'button';
+
+    btn.onclick = function(event) {
+      event.preventDefault();
+      event.stopPropagation();
+
+      chapterOpen = c;
+      render();
+
+      if (!verseCounts) loadCounts();
+    };
+  });
+
+  if (chapterOpen) {
+    const heading = app.querySelector('h3');
+
+    if (heading) {
+      heading.style.scrollMarginTop = '100px';
+
+      requestAnimationFrame(() => {
+        heading.scrollIntoView({
+          behavior: 'smooth',
+          block: 'start'
+        });
+      });
+    }
+  }
+};
+
+render();
+</script>
