@@ -1,0 +1,332 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="apple-mobile-web-app-capable" content="yes">
+<meta name="theme-color" content="#141E35">
+<title>Word by Word</title>
+<style>
+:root {
+  --bg:#141E35;
+  --panel:#202E47;
+  --gold:#C9AD75;
+  --text:#F5F0E5;
+}
+* {box-sizing:border-box}
+body {
+  margin:0;
+  background:var(--bg);
+  color:var(--text);
+  font-family:-apple-system,BlinkMacSystemFont,sans-serif;
+  padding-bottom:110px;
+}
+header {
+  text-align:center;
+  padding:36px 16px 24px;
+}
+h1,h2,h3 {
+  font-family:Georgia,serif;
+  font-weight:normal;
+}
+h1 {
+  color:var(--gold);
+  font-size:36px;
+  margin:14px 0;
+}
+.subtitle {
+  font-family:Georgia,serif;
+  font-style:italic;
+  line-height:1.6;
+  color:var(--gold);
+}
+main {
+  max-width:700px;
+  margin:auto;
+  padding:16px;
+}
+.card {
+  background:var(--panel);
+  border:1px solid #C9AD7540;
+  border-radius:18px;
+  padding:20px;
+  margin-bottom:16px;
+}
+button,select {
+  font:inherit;
+  color:var(--text);
+  background:var(--panel);
+  border:1px solid #C9AD7560;
+  border-radius:10px;
+  padding:12px;
+  cursor:pointer;
+}
+.progress {
+  height:8px;
+  background:#8883;
+  border-radius:10px;
+  overflow:hidden;
+  margin:12px 0;
+}
+.fill {
+  height:100%;
+  background:var(--gold);
+  border-radius:10px;
+}
+.percent {
+  font-size:38px;
+  color:var(--gold);
+  font-family:Georgia,serif;
+}
+.book {
+  width:100%;
+  text-align:left;
+  margin-bottom:8px;
+}
+.chapters {
+  display:grid;
+  grid-template-columns:repeat(auto-fill,minmax(48px,1fr));
+  gap:8px;
+  margin:12px 0 24px;
+}
+.chapter {
+  min-height:46px;
+  padding:8px;
+}
+.done {
+  background:var(--gold);
+  color:#141E35;
+}
+nav {
+  position:fixed;
+  bottom:0;
+  left:0;
+  right:0;
+  display:flex;
+  background:var(--bg);
+  border-top:1px solid #C9AD7560;
+  padding:10px 8px calc(14px + env(safe-area-inset-bottom));
+}
+nav button {
+  flex:1;
+  background:none;
+  border:none;
+  font-size:12px;
+}
+nav button.active {
+  color:var(--gold);
+}
+.symbol {
+  display:block;
+  font-size:24px;
+  margin-bottom:5px;
+}
+small {opacity:.75}
+</style>
+</head>
+<body>
+<header>
+<svg width="58" height="58" viewBox="0 0 120 120">
+<rect x="13" y="13" width="94" height="94"
+rx="19" fill="none" stroke="#C9AD75"/>
+<path d="M60 23 V97 M35 46 H85"
+stroke="#C9AD75" stroke-width="3"/>
+</svg>
+<h1>Word by Word</h1>
+<div class="subtitle">
+One verse, one chapter,<br>
+one day at a time.
+</div>
+</header>
+<main id="app"></main>
+<nav>
+<button onclick="go('home')" id="home">
+<span class="symbol">⌂</span>Home
+</button>
+<button onclick="go('bible')" id="bible">
+<span class="symbol">▤</span>Bible
+</button>
+<button onclick="go('records')" id="records">
+<span class="symbol">◷</span>Records
+</button>
+<button onclick="go('settings')" id="settings">
+<span class="symbol">⚙</span>Settings
+</button>
+</nav>
+<script>
+const books=[
+["Genesis","創世記",50],
+["Exodus","出エジプト記",40],
+["Leviticus","レビ記",27],
+["Numbers","民数記",36],
+["Deuteronomy","申命記",34],
+["Joshua","ヨシュア記",24],
+["Judges","士師記",21],
+["Ruth","ルツ記",4],
+["1 Samuel","サムエル記上",31],
+["2 Samuel","サムエル記下",24],
+["1 Kings","列王記上",22],
+["2 Kings","列王記下",25],
+["1 Chronicles","歴代誌上",29],
+["2 Chronicles","歴代誌下",36],
+["Ezra","エズラ記",10],
+["Nehemiah","ネヘミヤ記",13],
+["Esther","エステル記",10],
+["Job","ヨブ記",42],
+["Psalms","詩編",150],
+["Proverbs","箴言",31],
+["Ecclesiastes","コヘレトの言葉",12],
+["Song of Solomon","雅歌",8],
+["Isaiah","イザヤ書",66],
+["Jeremiah","エレミヤ書",52],
+["Lamentations","哀歌",5],
+["Ezekiel","エゼキエル書",48],
+["Daniel","ダニエル書",12],
+["Hosea","ホセア書",14],
+["Joel","ヨエル書",3],
+["Amos","アモス書",9],
+["Obadiah","オバデヤ書",1],
+["Jonah","ヨナ書",4],
+["Micah","ミカ書",7],
+["Nahum","ナホム書",3],
+["Habakkuk","ハバクク書",3],
+["Zephaniah","ゼファニヤ書",3],
+["Haggai","ハガイ書",2],
+["Zechariah","ゼカリヤ書",14],
+["Malachi","マラキ書",4],
+["Matthew","マタイによる福音書",28],
+["Mark","マルコによる福音書",16],
+["Luke","ルカによる福音書",24],
+["John","ヨハネによる福音書",21],
+["Acts","使徒言行録",28],
+["Romans","ローマの信徒への手紙",16],
+["1 Corinthians","コリントの信徒への手紙一",16],
+["2 Corinthians","コリントの信徒への手紙二",13],
+["Galatians","ガラテヤの信徒への手紙",6],
+["Ephesians","エフェソの信徒への手紙",6],
+["Philippians","フィリピの信徒への手紙",4],
+["Colossians","コロサイの信徒への手紙",4],
+["1 Thessalonians","テサロニケの信徒への手紙一",5],
+["2 Thessalonians","テサロニケの信徒への手紙二",3],
+["1 Timothy","テモテへの手紙一",6],
+["2 Timothy","テモテへの手紙二",4],
+["Titus","テトスへの手紙",3],
+["Philemon","フィレモンへの手紙",1],
+["Hebrews","ヘブライ人への手紙",13],
+["James","ヤコブの手紙",5],
+["1 Peter","ペトロの手紙一",5],
+["2 Peter","ペトロの手紙二",3],
+["1 John","ヨハネの手紙一",5],
+["2 John","ヨハネの手紙二",1],
+["3 John","ヨハネの手紙三",1],
+["Jude","ユダの手紙",1],
+["Revelation","ヨハネの黙示録",22]
+];
+let data=JSON.parse(localStorage.getItem("wbw-data")||"{}");
+let theme=localStorage.getItem("wbw-theme")||"grace";
+let lang=localStorage.getItem("wbw-lang")||"en";
+let page="home";
+let opened=-1;
+let testament=0;
+const app=document.getElementById("app");
+const tr=(en,ja)=>lang==="en"?en:ja;
+function save(){
+ localStorage.setItem("wbw-data",JSON.stringify(data));
+}
+function name(i){return books[i][lang==="en"?0:1]}
+function count(i){
+ return Array.from({length:books[i][2]},(_,n)=>data[i+"-"+(n+1)]?1:0)
+ .reduce((a,b)=>a+b,0);
+}
+function progress(label,start,end){
+ let total=0,read=0;
+ for(let i=start;i<end;i++){
+ total+=books[i][2];read+=count(i);
+ }
+ let p=(read/total*100).toFixed(1);
+ return `<div class="card">
+ <h3>${label}</h3>
+ <div class="percent">${p}%</div>
+ <div class="progress"><div class="fill" style="width:${p}%"></div></div>
+ <small>${read} / ${total} ${tr("chapters","章")}</small>
+ </div>`;
+}
+function applyTheme(){
+ document.documentElement.style.setProperty("--bg",theme==="grace"?"#141E35":"#092E29");
+ document.documentElement.style.setProperty("--panel",theme==="grace"?"#202E47":"#17483E");
+ document.querySelector('meta[name="theme-color"]').content=theme==="grace"?"#141E35":"#092E29";
+}
+function toggle(i,c){
+ let key=i+"-"+c;
+ if(data[key]) delete data[key];
+ else data[key]=new Date().toISOString();
+ save();render();
+}
+function go(p){
+ page=p;render();window.scrollTo(0,0);
+}
+function openBook(i){
+ opened=opened===i?-1:i;render();
+}
+function render(){
+ applyTheme();
+ document.querySelectorAll("nav button").forEach(b=>{
+ b.classList.toggle("active",b.id===page);
+ });
+ if(page==="home"){
+ app.innerHTML=progress(tr("Your Bible Journey","聖書の読了率"),0,66)
+ +progress(tr("Old Testament","旧約聖書"),0,39)
+ +progress(tr("New Testament","新約聖書"),39,66);
+ }
+ if(page==="bible"){
+ let html=`<div class="card">
+ <button onclick="testament=0;opened=-1;render()">${tr("Old Testament","旧約聖書")}</button>
+ <button onclick="testament=1;opened=-1;render()">${tr("New Testament","新約聖書")}</button>
+ </div>`;
+ let start=testament===0?0:39;
+ let end=testament===0?39:66;
+ for(let i=start;i<end;i++){
+ html+=`<button class="book" onclick="openBook(${i})">
+ ${name(i)}<br><small>${count(i)} / ${books[i][2]}</small></button>`;
+ if(opened===i){
+ html+='<div class="chapters">';
+ for(let c=1;c<=books[i][2];c++){
+ html+=`<button class="chapter ${data[i+"-"+c]?"done":""}"
+ onclick="toggle(${i},${c})">${c}</button>`;
+ }
+ html+='</div>';
+ }
+ }
+ app.innerHTML=html;
+ }
+ if(page==="records"){
+ let html=`<h2>${tr("Reading History","読書記録")}</h2>`;
+ let keys=Object.keys(data).sort((a,b)=>data[b].localeCompare(data[a]));
+ if(!keys.length)html+=`<div class="card">${tr("Your journey begins here.","ここから読書の旅が始まります。")}</div>`;
+ keys.forEach(k=>{
+ let [i,c]=k.split("-");
+ html+=`<div class="card">${name(Number(i))} ${c}<br>
+ <small>${new Date(data[k]).toLocaleDateString(lang==="en"?"en-US":"ja-JP")}</small></div>`;
+ });
+ app.innerHTML=html;
+ }
+ if(page==="settings"){
+ app.innerHTML=`<h2>${tr("Settings","設定")}</h2>
+ <div class="card"><h3>Theme</h3>
+ <select onchange="theme=this.value;localStorage.setItem('wbw-theme',theme);render()">
+ <option value="grace" ${theme==="grace"?"selected":""}>Midnight Grace</option>
+ <option value="emerald" ${theme==="emerald"?"selected":""}>Midnight Emerald</option>
+ </select></div>
+ <div class="card"><h3>Language / 言語</h3>
+ <select onchange="lang=this.value;localStorage.setItem('wbw-lang',lang);render()">
+ <option value="en" ${lang==="en"?"selected":""}>English</option>
+ <option value="ja" ${lang==="ja"?"selected":""}>日本語</option>
+ </select></div>
+ <div class="card"><h3>Word by Word</h3>
+ <small>Version 0.1</small></div>`;
+ }
+}
+render();
+</script>
+</body>
+</html>
