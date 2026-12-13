@@ -408,3 +408,48 @@ render = function() {
 
 render();
 </script>
+<script>
+// Word by Word v0.2
+const headLinks=[['apple-touch-icon','icon-180.png'],['manifest','manifest.json'],['icon','icon-192.png']];
+headLinks.forEach(([rel,href])=>{const el=document.createElement('link');el.rel=rel;el.href=href;document.head.append(el)});
+let verseCounts=JSON.parse(localStorage.getItem('wbw-counts')||'null');
+let partial=JSON.parse(localStorage.getItem('wbw-partial')||'{}');
+let chapterOpen=0, loadingCounts=false, countError=false;
+const keyFor=(i,c)=>i+'-'+c;
+function persist(){save();localStorage.setItem('wbw-partial',JSON.stringify(partial))}
+async function loadCounts(){
+ if(verseCounts||loadingCounts)return;
+ loadingCounts=true;countError=false;render();
+ try{
+ const res=await fetch('https://raw.githubusercontent.com/thiagobodruk/bible/master/json/en_kjv.json');
+ if(!res.ok)throw Error('download');
+ const raw=await res.json();const counts=raw.map(b=>b.chapters.map(c=>c.length));
+ if(counts.length!==66||counts.some((b,i)=>b.length!==books[i][2]||b.some(n=>!Number.isInteger(n)||n<1)))throw Error('structure');
+ verseCounts=counts;localStorage.setItem('wbw-counts',JSON.stringify(counts));
+ }catch(e){countError=true}finally{loadingCounts=false;render()}
+}
+function selectBook(i){opened=opened===i?-1:i;chapterOpen=0;render()}
+function selectTestament(t){testament=t;opened=-1;chapterOpen=0;render()}
+function selectChapter(i,c){chapterOpen=chapterOpen===c?0:c;render();if(chapterOpen&&!verseCounts)loadCounts()}
+function markChapters(i,a,b,read){if(!read&&!confirm(tr('Clear selected reading records?','選択範囲の読書記録を消しますか？')))return;for(let c=a;c<=b;c++){const k=keyFor(i,c);if(read)data[k] ||=new Date().toISOString();else delete data[k];delete partial[k]}persist();render()}
+function rangeChapters(i,read){const a=Number(document.getElementById('ca').value),b=Number(document.getElementById('cb').value);if(a>=1&&b>=a&&b<=books[i][2])markChapters(i,a,b,read);else alert(tr('Invalid range','範囲を確認してください'))}
+function readSet(i,c){const k=keyFor(i,c),n=verseCounts[i][c-1];return new Set(data[k]?Array.from({length:n},(_,j)=>j+1):partial[k]||[])}
+function updateVerses(i,c,set){const k=keyFor(i,c),n=verseCounts[i][c-1];if(set.size===n){data[k] ||=new Date().toISOString();delete partial[k]}else{delete data[k];if(set.size)partial[k]=[...set];else delete partial[k]}persist();render()}
+function flipVerse(i,c,v){const s=readSet(i,c);s.has(v)?s.delete(v):s.add(v);updateVerses(i,c,s)}
+function rangeVerses(i,c,read){const a=Number(document.getElementById('va').value),b=Number(document.getElementById('vb').value),n=verseCounts[i][c-1];if(a<1||b<a||b>n){alert(tr('Invalid range','範囲を確認してください'));return}const s=readSet(i,c);for(let v=a;v<=b;v++)read?s.add(v):s.delete(v);updateVerses(i,c,s)}
+function rangeUI(prefix,n,call){return `<div style="display:flex;gap:6px;flex-wrap:wrap;align-items:center"><input id="${prefix}a" type="number" min="1" max="${n}" value="1" style="width:65px"> – <input id="${prefix}b" type="number" min="1" max="${n}" value="${n}" style="width:65px"><button onclick="${call}true)">${tr('Mark read','既読')}</button><button onclick="${call}false)">${tr('Clear','未読')}</button></div>`}
+const style02=document.createElement('style');style02.textContent='.partial{border:2px solid var(--gold);background:linear-gradient(135deg,var(--panel) 50%,#C9AD7544 50%)} .selectedChapter{outline:2px solid var(--text);outline-offset:2px} input[type=number]{font:inherit;padding:8px;background:var(--panel);color:var(--text);border:1px solid var(--gold);border-radius:8px}';document.head.append(style02);
+const render01=render;
+render=function(){render01();if(page==='settings'){app.querySelector('.card:last-child small').textContent='Version 0.2';return}if(page!=='bible')return;
+let html=`<div class="card"><button class="${testament===0?'done':''}" onclick="selectTestament(0)">${tr('Old Testament','旧約聖書')}</button> <button class="${testament===1?'done':''}" onclick="selectTestament(1)">${tr('New Testament','新約聖書')}</button></div>`;
+for(let i=testament===0?0:39;i<(testament===0?39:66);i++){
+const total=books[i][2],done=count(i);html+=`<button class="book" onclick="selectBook(${i})">${name(i)}<br><small>${done} / ${total} · ${(done/total*100).toFixed(1)}%</small></button>`;
+if(opened!==i)continue;
+html+=`<div class="card"><small>${tr('Chapter range','章の範囲')}</small>${rangeUI('c',total,`rangeChapters(${i},`)}<div class="chapters">`;
+for(let c=1;c<=total;c++){const k=keyFor(i,c);html+=`<button class="chapter ${data[k]?'done':partial[k]?.length?'partial':''} ${chapterOpen===c?'selectedChapter':''}" onclick="selectChapter(${i},${c})">${c}</button>`}html+='</div>';
+if(chapterOpen){const c=chapterOpen;html+=`<h3>${name(i)} ${c}</h3><button onclick="markChapters(${i},${c},${c},true)">${tr('Read whole chapter','章をすべて既読')}</button> <button onclick="markChapters(${i},${c},${c},false)">${tr('Clear chapter','章を未読')}</button>`;
+if(verseCounts){const n=verseCounts[i][c-1],s=readSet(i,c);html+=`<p>${s.size} / ${n} ${tr('verses','節')} · ${(s.size/n*100).toFixed(1)}%</p><div class="progress"><div class="fill" style="width:${s.size/n*100}%"></div></div>${rangeUI('v',n,`rangeVerses(${i},${c},`)}<div class="chapters">`;for(let v=1;v<=n;v++)html+=`<button class="chapter ${s.has(v)?'done':''}" onclick="flipVerse(${i},${c},${v})">${v}</button>`;html+='</div>'}else html+=`<p>${loadingCounts?tr('Loading verse counts…','節数を読み込み中…'):tr('Verse counts unavailable.','節数を取得できませんでした。')}</p><button onclick="loadCounts()">${tr('Retry','再試行')}</button>`;
+}html+='</div>'}app.innerHTML=html;
+};
+render();
+</script>
