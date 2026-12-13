@@ -453,3 +453,89 @@ if(verseCounts){const n=verseCounts[i][c-1],s=readSet(i,c);html+=`<p>${s.size} /
 };
 render();
 </script>
+
+<script>
+// Word by Word v0.2.1
+
+const style021 = document.createElement('style');
+style021.textContent = `
+.wbw-chapter-box {
+  display: flex;
+  flex-direction: column;
+  border: 1px solid #C9AD7560;
+  border-radius: 10px;
+  overflow: hidden;
+  min-width: 0;
+}
+.wbw-chapter-box button {
+  width: 100%;
+  margin: 0;
+  border: 0;
+  border-radius: 0;
+  padding: 10px 0;
+}
+.wbw-chapter-box button + button {
+  border-top: 1px solid #C9AD7560;
+}
+.wbw-chapter-box.partial {
+  border: 2px solid #C9AD75;
+}
+`;
+document.head.append(style021);
+
+function quickChapter(i,c) {
+  markChapters(i,c,c,!data[keyFor(i,c)]);
+}
+
+const render02 = render;
+
+render = function() {
+  render02();
+
+  if(page === 'settings') {
+    const version =
+      app.querySelector('.card:last-child small');
+    if(version) version.textContent = 'Version 0.2.1';
+  }
+
+  if(page !== 'bible') return;
+
+  app.querySelectorAll(
+    'button[onclick^="selectChapter("]'
+  ).forEach(btn => {
+    const args = btn.getAttribute('onclick')
+      .match(/selectChapter\((\d+),(\d+)\)/);
+
+    if(!args) return;
+
+    const i = Number(args[1]);
+    const c = Number(args[2]);
+    const k = keyFor(i,c);
+    const done = !!data[k];
+    const started = !!partial[k]?.length;
+
+    const box = document.createElement('div');
+    box.className = 'wbw-chapter-box' +
+      (started && !done ? ' partial' : '');
+
+    btn.replaceWith(box);
+    box.appendChild(btn);
+
+    const check = document.createElement('button');
+    check.className = 'chapter' +
+      (done ? ' done' : '');
+
+    check.textContent =
+      done ? '✓' : started ? '◐' : '○';
+
+    check.setAttribute('aria-label',
+      done ? tr('Mark unread','未読にする')
+           : tr('Mark read','既読にする'));
+
+    check.onclick = () => quickChapter(i,c);
+    box.appendChild(check);
+  });
+};
+
+render();
+</script>
